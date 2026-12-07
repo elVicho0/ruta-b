@@ -25,6 +25,7 @@ const MENSAJES: Record<string, string> = {
 
 export function traducirAuth(m: string) {
   if (/rate limit|only request this after/i.test(m)) return 'Pediste demasiados correos seguidos. Espera un rato e inténtalo de nuevo.';
+  if (/error sending .*email/i.test(m)) return 'No pudimos enviar el correo. Inténtalo más tarde o entra con Google.';
   if (/not authorized/i.test(m)) return 'Todavía no podemos enviar correos a esa dirección. Entra con Google.';
   if (/password should|weak|pwned|easy to guess/i.test(m) && !MENSAJES[m]) return 'Esa contraseña es muy débil o conocida. Elige una más larga y distinta.';
   return MENSAJES[m] ?? m;
