@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { supabase, supabaseConfigurado } from '../lib/supabase';
+import { accesoConCorreo, supabase, supabaseConfigurado } from '../lib/supabase';
 import { CLAVE_MINIMA, retornoAuth, traducirAuth } from '../lib/retorno';
 import { Logo, Nombre } from '../components/Logo';
 import { RetoSenales, yaJugo } from '../components/RetoSenales';
@@ -38,7 +38,7 @@ export default function Acceso() {
   const [via] = useState(leerVia);
   const [jugado] = useState(yaJugo);
   const [modo, setModo] = useState<Modo>(via ? 'entrar' : 'registro');
-  const [conCorreo, setConCorreo] = useState(via === 'correo');
+  const [conCorreo, setConCorreo] = useState(accesoConCorreo && via === 'correo');
   const [ver, setVer] = useState(false);
   const panel = useRef<HTMLElement>(null);
   const campoCorreo = useRef<HTMLInputElement>(null);
@@ -55,7 +55,7 @@ export default function Acceso() {
     const retorno = retornoAuth();
     if (retorno) {
       setError(retorno.mensaje);
-      if (retorno.enlaceVencido) {
+      if (retorno.enlaceVencido && accesoConCorreo) {
         setModo('recuperar');
         setConCorreo(true);
       }
@@ -99,7 +99,7 @@ export default function Acceso() {
     setError(null);
     setAviso(null);
     if (googleActivo === false) {
-      setError('El acceso con Google aún no está activado en el servidor. Mientras tanto, usa tu correo.');
+      setError(`El acceso con Google no está disponible en este momento. ${accesoConCorreo ? 'Mientras tanto, usa tu correo.' : 'Inténtalo más tarde.'}`);
       return;
     }
     setCargando(true);
@@ -223,7 +223,9 @@ export default function Acceso() {
                   {via === 'google' && <span className="acceso-ultima">Última vez</span>}
                 </button>
               )}
-              {!conCorreo ? (
+              {!accesoConCorreo ? (
+                !via && <p className="acceso-cambio">Si es tu primera vez, tu cuenta se crea sola.</p>
+              ) :!conCorreo ? (
                 <button type="button" className="btn btn-bloque" onClick={() => abrirCorreo(modo)}>
                   {modo === 'entrar' ? 'Entrar con mi correo' : 'Usar mi correo'}
                 </button>
@@ -290,12 +292,14 @@ export default function Acceso() {
                   </form>
                 </>
               )}
-              <p className="acceso-cambio">
-                {modo === 'registro' ? '¿Ya tienes cuenta?' : modo === 'entrar' ? '¿Primera vez aquí?' : '¿La recordaste?'}{' '}
-                <button type="button" className="enlace enlace-boton" onClick={() => cambiarModo(modo === 'entrar' ? 'registro' : 'entrar')}>
-                  {modo === 'registro' ? 'Inicia sesión' : modo === 'entrar' ? 'Crea tu cuenta' : 'Volver a iniciar sesión'}
-                </button>
-              </p>
+              {accesoConCorreo && (
+                <p className="acceso-cambio">
+                  {modo === 'registro' ? '¿Ya tienes cuenta?' : modo === 'entrar' ? '¿Primera vez aquí?' : '¿La recordaste?'}{' '}
+                  <button type="button" className="enlace enlace-boton" onClick={() => cambiarModo(modo === 'entrar' ? 'registro' : 'entrar')}>
+                    {modo === 'registro' ? 'Inicia sesión' : modo === 'entrar' ? 'Crea tu cuenta' : 'Volver a iniciar sesión'}
+                  </button>
+                </p>
+              )}
             </>
           ) : (
             <p className="aviso aviso-senal">

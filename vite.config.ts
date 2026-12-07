@@ -38,6 +38,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
+        globIgnores: ['compartir.png'], // solo la piden WhatsApp y las redes sociales
         navigateFallback: '/index.html'
       }
     })

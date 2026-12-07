@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { actualizarPerfil, borrarCuenta, cerrarSesion, sincronizarAhora, useEstado } from '../lib/store';
+import { accesoConCorreo } from '../lib/supabase';
 import { fmtFecha } from '../lib/util';
 import { EstadoNube, useTema } from '../components/Shell';
 import { IcLuna, IcSalir, IcSol, IcSync } from '../components/Iconos';
@@ -90,9 +91,11 @@ export default function Ajustes() {
               <button type="button" className="btn btn-fantasma" onClick={() => void sincronizarAhora()}>
                 <IcSync /> Sincronizar ahora
               </button>
-              <Link to="/clave" className="btn btn-fantasma">
-                Cambiar contraseña
-              </Link>
+              {accesoConCorreo && (
+                <Link to="/clave" className="btn btn-fantasma">
+                  Cambiar contraseña
+                </Link>
+              )}
               <button type="button" className="btn btn-peligro" onClick={() => void cerrarSesion()}>
                 <IcSalir /> Cerrar sesión
               </button>
