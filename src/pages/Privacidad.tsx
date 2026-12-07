@@ -9,8 +9,7 @@ const CONTACTO = (import.meta.env.VITE_CONTACTO as string | undefined)?.trim();
 const RESPONSABLE = (import.meta.env.VITE_RESPONSABLE as string | undefined)?.trim();
 
 export default function Privacidad() {
-  const { usuario, modoInvitado } = useEstado();
-  const adentro = Boolean(usuario) || modoInvitado;
+  const { usuario } = useEstado();
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, []);
@@ -22,7 +21,7 @@ export default function Privacidad() {
           <Logo />
           <Nombre />
         </Link>
-        <Link to={adentro ? '/ajustes' : '/acceso'} className="btn btn-fantasma btn-chico">
+        <Link to={usuario ? '/ajustes' : '/acceso'} className="btn btn-fantasma btn-chico">
           <IcAtras /> Volver
         </Link>
       </header>
@@ -53,7 +52,7 @@ export default function Privacidad() {
             cada conexión, por seguridad.
           </li>
         </ul>
-        <p>Si usas la app sin cuenta, tu avance queda solo en tu dispositivo y no lo recibimos.</p>
+        <p>Para estudiar necesitas una cuenta. Si antes usaste la app sin una, ese avance sigue en tu dispositivo y se suma a tu cuenta al entrar.</p>
 
         <h2>Para qué los usamos</h2>
         <p>
@@ -77,7 +76,7 @@ export default function Privacidad() {
 
         <h2>Qué queda en tu dispositivo</h2>
         <p>
-          La app guarda en tu navegador tu sesión, tu avance, el tema elegido y copias de sus páginas para funcionar sin internet. No usamos
+          La app guarda en tu navegador tu sesión, tu avance, el tema elegido, el resultado del juego de bienvenida y copias de sus páginas para funcionar sin internet. No usamos
           cookies de publicidad ni de análisis. Al cerrar sesión se borra de ese dispositivo el avance que ya esté sincronizado.
         </p>
 

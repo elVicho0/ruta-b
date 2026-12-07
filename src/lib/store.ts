@@ -1,6 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { Session } from '@supabase/supabase-js';
-import { supabase, supabaseConfigurado } from './supabase';
+import { cuentaGuardada, supabase, supabaseConfigurado } from './supabase';
 import {
   claveError,
   datosVacios,
@@ -25,7 +24,6 @@ export type EstadoSync = 'local' | 'al-dia' | 'sincronizando' | 'pendiente' | 's
 export interface Estado {
   listo: boolean;
   usuario: { id: string; email: string | null } | null;
-  modoInvitado: boolean;
   /** Entró con el enlace de «olvidé mi contraseña»: falta elegir la nueva. */
   recuperando: boolean;
   datos: Datos;
@@ -34,10 +32,10 @@ export interface Estado {
   ultimaSync: string | null;
 }
 
+/** Antes se podía estudiar sin cuenta: ese avance sigue guardado y pasa a la cuenta al entrar. */
 const INVITADO = 'invitado';
 const kDatos = (uid: string) => `rutab:datos:${uid}`;
 const kPend = (uid: string) => `rutab:pend:${uid}`;
-const K_MODO_INVITADO = 'rutab:modo-invitado';
 /** Perfil llenado sin cuenta, a la espera de la primera descarga para completar el de la cuenta. */
 const K_PERFIL_INVITADO = 'rutab:perfil-invitado';
 
@@ -69,7 +67,6 @@ function cargarDatos(uid: string): Datos {
 let estado: Estado = {
   listo: false,
   usuario: null,
-  modoInvitado: leer<boolean>(K_MODO_INVITADO, false),
   recuperando: false,
   datos: datosVacios(),
   pendientes: [],
@@ -109,7 +106,7 @@ export const leerEstado = obtener;
 /* ---------------- cola de sincronización ---------------- */
 
 function encolar(ops: Operacion[]) {
-  if (!estado.usuario) return; // invitado: solo local
+  if (!estado.usuario) return;
   const nuevas = estado.pendientes.filter((p) => !ops.some((o) => o.tabla === p.tabla && o.clave === p.clave));
   fijar({ pendientes: [...nuevas, ...ops], sync: navigator.onLine ? 'pendiente' : 'sin-conexion' });
   programarEnvio();
@@ -317,8 +314,9 @@ function opsDe(d: Datos, unido: Datos): Operacion[] {
   ];
 }
 
-function aplicarSesion(sesion: Session | null) {
-  const id = sesion?.user.id ?? null;
+function aplicarSesion(sesion: { user: { id: string; email?: string } } | null) {
+  const cuenta = sesion?.user ?? cuentaGuardada();
+  const id = cuenta?.id ?? null;
   if (estado.listo && id === (estado.usuario?.id ?? null)) return;
 
   if (!id) {
@@ -348,7 +346,7 @@ function aplicarSesion(sesion: Session | null) {
 
   fijar({
     listo: true,
-    usuario: { id, email: sesion?.user.email ?? null },
+    usuario: { id, email: cuenta?.email ?? null },
     datos,
     pendientes,
     sync: pendientes.length ? 'pendiente' : 'al-dia'
@@ -386,17 +384,10 @@ export async function iniciar() {
     // Diferido: la documentación de Supabase recomienda no llamar a la API dentro del callback.
     setTimeout(() => aplicarSesion(sesion), 0);
   });
+  // Sin internet no se espera a Supabase, que reintenta varios segundos: se abre con la cuenta guardada.
+  if (!navigator.onLine && cuentaGuardada()) aplicarSesion(null);
   const { data } = await supabase.auth.getSession();
   aplicarSesion(data.session);
-}
-
-export function usarModoInvitado(activo: boolean) {
-  try {
-    localStorage.setItem(K_MODO_INVITADO, JSON.stringify(activo));
-  } catch {
-    /* sin almacenamiento */
-  }
-  fijar({ modoInvitado: activo });
 }
 
 /** Quita de este dispositivo lo guardado de una cuenta. */
@@ -415,7 +406,6 @@ export async function cerrarSesion() {
   const todoSubido = estado.pendientes.length === 0;
   const { error } = await supabase.auth.signOut();
   if (uid && todoSubido && !error) olvidarLocal(uid);
-  usarModoInvitado(false);
 }
 
 /** Borra para siempre la cuenta y su avance, en la nube y en este dispositivo. */
@@ -433,7 +423,6 @@ export async function borrarCuenta() {
   } catch {
     /* sin almacenamiento */
   }
-  usarModoInvitado(false);
 }
 
 export const sincronizarAhora = () => descargar().then(() => enviar());

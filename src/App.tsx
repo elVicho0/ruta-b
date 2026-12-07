@@ -34,7 +34,7 @@ function Cargando() {
 }
 
 function Rutas() {
-  const { listo, usuario, modoInvitado, recuperando } = useEstado();
+  const { listo, usuario, recuperando } = useEstado();
   const { pathname } = useLocation();
 
   if (!listo) return <Cargando />;
@@ -57,8 +57,7 @@ function Rutas() {
     );
   }
 
-  const autenticado = Boolean(usuario) || modoInvitado;
-  if (!autenticado && pathname !== '/acceso') return <Navigate to="/acceso" replace />;
+  if (!usuario && pathname !== '/acceso') return <Navigate to="/acceso" replace />;
   if (pathname === '/acceso') {
     if (usuario) return <Navigate to="/" replace />;
     return (

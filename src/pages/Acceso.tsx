@@ -2,10 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { supabase, supabaseConfigurado } from '../lib/supabase';
-import { usarModoInvitado } from '../lib/store';
 import { CLAVE_MINIMA, retornoAuth, traducirAuth } from '../lib/retorno';
 import { Logo, Nombre } from '../components/Logo';
-import { RetoSenales } from '../components/RetoSenales';
+import { RetoSenales, yaJugo } from '../components/RetoSenales';
 import { IcFlecha, IcAlerta } from '../components/Iconos';
 
 type Modo = 'entrar' | 'registro' | 'recuperar';
@@ -37,6 +36,7 @@ const TITULOS: Record<Modo, [string, string]> = {
 
 export default function Acceso() {
   const [via] = useState(leerVia);
+  const [jugado] = useState(yaJugo);
   const [modo, setModo] = useState<Modo>(via ? 'entrar' : 'registro');
   const [conCorreo, setConCorreo] = useState(via === 'correo');
   const [ver, setVer] = useState(false);
@@ -171,9 +171,17 @@ export default function Acceso() {
       <main className="acceso-contenido">
         <motion.div className="acceso-juego" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.2, 0.8, 0.2, 1] }}>
           <h1 className="acceso-titulo">
-            Tres señales, un auto. <em>¿Llegas a la meta?</em>
+            {jugado ? (
+              <>
+                Ya diste tu primera vuelta. <em>Ahora viene la ruta completa.</em>
+              </>
+            ) : (
+              <>
+                Tres señales, un auto. <em>¿Llegas a la meta?</em>
+              </>
+            )}
           </h1>
-          <RetoSenales onCrearCuenta={supabaseConfigurado ? () => irAlPanel('registro') : undefined} />
+          <RetoSenales conocido={Boolean(via)} onSeguir={supabaseConfigurado ? () => irAlPanel(via ? 'entrar' : 'registro') : undefined} />
         </motion.div>
 
         <motion.section
@@ -292,23 +300,10 @@ export default function Acceso() {
           ) : (
             <p className="aviso aviso-senal">
               <IcAlerta />
-              <span>La sincronización no está configurada en esta copia. Puedes usar la app en modo local.</span>
+              <span>Esta copia no está conectada al servidor, así que no se puede iniciar sesión.</span>
             </p>
           )}
 
-          <div className="acceso-invitado">
-            <button
-              type="button"
-              className="btn btn-fantasma btn-bloque"
-              onClick={() => {
-                usarModoInvitado(true);
-                nav('/', { replace: true });
-              }}
-            >
-              Mirar sin cuenta
-            </button>
-            <p className="atenuado">Tu avance queda solo en este dispositivo. Puedes crear la cuenta después.</p>
-          </div>
           <p className="acceso-legal">
             Al crear una cuenta aceptas la{' '}
             <Link to="/privacidad" className="enlace">

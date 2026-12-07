@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { actualizarPerfil, borrarCuenta, cerrarSesion, exportarRespaldo, importarRespaldo, sincronizarAhora, useEstado, usarModoInvitado } from '../lib/store';
+import { actualizarPerfil, borrarCuenta, cerrarSesion, exportarRespaldo, importarRespaldo, sincronizarAhora, useEstado } from '../lib/store';
 import { fmtFecha, plural } from '../lib/util';
 import { EstadoNube, useTema } from '../components/Shell';
 import { IcDescarga, IcLuna, IcSalir, IcSol, IcSync } from '../components/Iconos';
@@ -73,7 +73,7 @@ export default function Ajustes() {
 
       <section className="tarjeta grid" aria-labelledby="t-sync">
         <h2 id="t-sync" className="tarjeta-titulo">Progreso y sincronización</h2>
-        {usuario ? (
+        {usuario && (
           <>
             <p>
               Sesión iniciada como <strong>{usuario.email}</strong>. Tu progreso se guarda en este dispositivo y se sincroniza con tu
@@ -100,22 +100,6 @@ export default function Ajustes() {
               <button type="button" className="btn btn-peligro" onClick={() => void cerrarSesion()}>
                 <IcSalir /> Cerrar sesión
               </button>
-            </div>
-          </>
-        ) : (
-          <>
-            <p>
-              Estás usando Ruta B <strong>sin cuenta</strong>: tu progreso solo queda en este dispositivo. Crea una cuenta para
-              sincronizarlo con tu celular y tu PC; lo que ya estudiaste se sube automáticamente.
-            </p>
-            <div className="fila-botones">
-              <Link to="/acceso" className="btn btn-primario" onClick={() => usarModoInvitado(false)}>
-                Crear cuenta o iniciar sesión
-              </Link>
-              <button type="button" className="btn btn-fantasma" onClick={exportarRespaldo}>
-                <IcDescarga /> Descargar respaldo
-              </button>
-              <Restaurar />
             </div>
           </>
         )}

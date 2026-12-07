@@ -11,7 +11,7 @@ App web para preparar la licencia de conducir clase B en Chile. Funciona en el c
 - Banco de preguntas, ejercicios de cálculo y repaso de errores
 - Simulacros con el formato del examen teórico
 - Práctica psicotécnica, examen práctico y trámite
-- Avance sincronizado entre dispositivos, o uso sin cuenta
+- Avance sincronizado entre dispositivos (requiere cuenta)
 
 ## Usarla en tu PC
 

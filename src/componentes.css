@@ -2666,17 +2666,6 @@ button.cal-celda:focus-visible {
   text-align: center;
   color: var(--tinta-2);
 }
-.acceso-invitado {
-  display: grid;
-  gap: 8px;
-  padding-top: 16px;
-  border-top: 1px solid var(--borde);
-}
-.acceso-invitado p {
-  font-size: 0.85rem;
-  text-align: center;
-}
-
 /* Mini juego del login */
 .reto.tarjeta {
   padding: 0;

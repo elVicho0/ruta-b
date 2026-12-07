@@ -1,4 +1,4 @@
-/** Mini juego del login: tres situaciones reales; cada respuesta hace avanzar el auto. No guarda nada. */
+/** Mini juego del login: tres situaciones reales; cada respuesta hace avanzar el auto. Se juega una sola vez por dispositivo. */
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { SENALES, senalPorId } from '../data/senales';
@@ -31,18 +31,53 @@ function mezclar<T>(lista: readonly T[]): T[] {
   return r;
 }
 
-const nuevaRonda = () =>
-  mezclar(SITUACIONES)
-    .slice(0, TOTAL)
-    .map((x) => ({ senal: senalPorId(x.id)!, correcta: x.opciones[0], opciones: mezclar(x.opciones) }));
+/** La partida se guarda con cada respuesta: al recargar sigue donde quedó, no empieza otra. */
+const K_RETO = 'rutab:reto';
+interface Partida {
+  ids: string[];
+  aciertos: boolean[];
+}
+
+function leerPartida(): Partida | null {
+  try {
+    const p = JSON.parse(localStorage.getItem(K_RETO) ?? 'null') as Partida | null;
+    const valida =
+      p?.ids?.length === TOTAL &&
+      p.ids.every((id) => SITUACIONES.some((s) => s.id === id)) &&
+      Array.isArray(p.aciertos) &&
+      p.aciertos.length <= TOTAL;
+    return valida ? p : null;
+  } catch {
+    return null;
+  }
+}
+
+function guardarPartida(p: Partida) {
+  try {
+    localStorage.setItem(K_RETO, JSON.stringify(p));
+  } catch {
+    /* sin almacenamiento: vale solo para esta visita */
+  }
+}
+
+/** ¿Ya terminó su única partida en este dispositivo? */
+export const yaJugo = () => leerPartida()?.aciertos.length === TOTAL;
+
+const armarRonda = (ids?: string[]) =>
+  (ids ? ids.map((id) => SITUACIONES.find((s) => s.id === id)!) : mezclar(SITUACIONES).slice(0, TOTAL)).map((x) => ({
+    senal: senalPorId(x.id)!,
+    correcta: x.opciones[0],
+    opciones: mezclar(x.opciones)
+  }));
 
 const CIERRE = ['Para eso está la práctica.', 'Ya tienes por dónde empezar.', 'Vas muy bien encaminado.', '¡Ruta perfecta!'];
 
-export function RetoSenales({ onCrearCuenta }: { onCrearCuenta?: () => void }) {
-  const [ronda, setRonda] = useState(nuevaRonda);
-  const [paso, setPaso] = useState(0);
+export function RetoSenales({ conocido, onSeguir }: { conocido: boolean; onSeguir?: () => void }) {
+  const [previa] = useState(leerPartida);
+  const [ronda] = useState(() => armarRonda(previa?.ids));
+  const [paso, setPaso] = useState(previa?.aciertos.length ?? 0);
   const [elegida, setElegida] = useState<string | null>(null);
-  const [aciertos, setAciertos] = useState<boolean[]>([]);
+  const [aciertos, setAciertos] = useState<boolean[]>(previa?.aciertos ?? []);
   const foco = useRef<HTMLHeadingElement>(null);
   const siguiente = useRef<HTMLButtonElement>(null);
   const jugo = useRef(false);
@@ -61,16 +96,13 @@ export function RetoSenales({ onCrearCuenta }: { onCrearCuenta?: () => void }) {
     if (elegida) return;
     jugo.current = true;
     setElegida(o);
-    setAciertos((a) => [...a, o === actual.correcta]);
+    const nuevos = [...aciertos, o === actual.correcta];
+    setAciertos(nuevos);
+    guardarPartida({ ids: ronda.map((r) => r.senal.id), aciertos: nuevos });
   };
   const seguir = () => {
     setElegida(null);
     setPaso((p) => p + 1);
-  };
-  const otraVez = () => {
-    setRonda(nuevaRonda());
-    setAciertos([]);
-    setPaso(0);
   };
 
   return (
@@ -112,17 +144,17 @@ export function RetoSenales({ onCrearCuenta }: { onCrearCuenta?: () => void }) {
             </strong>
             {CIERRE[buenas]}
           </h2>
-          <p className="atenuado">Así se estudia en Ruta B. Adentro te esperan {SENALES.length} señales, preguntas y simulacros.</p>
-          <div className="reto-botones">
-            {onCrearCuenta && (
-              <button type="button" className="btn btn-primario" onClick={onCrearCuenta}>
-                Crear mi cuenta <IcFlecha />
+          <p className="atenuado">
+            Esta era tu vuelta de prueba. {conocido ? 'Inicia sesión' : 'Regístrate gratis'} para seguir con {SENALES.length} señales, preguntas y
+            simulacros.
+          </p>
+          {onSeguir && (
+            <div className="reto-botones">
+              <button type="button" className="btn btn-primario" onClick={onSeguir}>
+                {conocido ? 'Iniciar sesión' : 'Crear mi cuenta'} <IcFlecha />
               </button>
-            )}
-            <button type="button" className="btn btn-fantasma" onClick={otraVez}>
-              Jugar otra vez
-            </button>
-          </div>
+            </div>
+          )}
         </motion.div>
       ) : (
         <motion.div key={`${actual.senal.id}-${paso}`} className="reto-cuerpo" initial={{ opacity: 0, x: 14 }} animate={{ opacity: 1, x: 0 }}>
