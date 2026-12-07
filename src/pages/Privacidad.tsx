@@ -83,10 +83,10 @@ export default function Privacidad() {
         <h2>Tus derechos</h2>
         <p>Desde Ajustes, sin pedir permiso a nadie, puedes:</p>
         <ul>
-          <li>ver y corregir tu perfil;</li>
-          <li>descargar tu avance en un archivo;</li>
+          <li>ver y corregir tu perfil, y</li>
           <li>borrar para siempre tu cuenta y tu avance, en la nube y en el dispositivo que uses para hacerlo.</li>
         </ul>
+        {CONTACTO && <p>Si quieres una copia de tus datos, pídela al correo de contacto que está más abajo.</p>}
         <p>
           Guardamos tus datos mientras tengas la cuenta. Después de borrarla, pueden quedar por un tiempo limitado en las copias de seguridad y
           los registros técnicos de los proveedores.

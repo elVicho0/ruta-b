@@ -185,11 +185,6 @@ export const IcSalir = (p: P) => (
     <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4" />
   </svg>
 );
-export const IcDescarga = (p: P) => (
-  <svg {...base(p)}>
-    <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
-  </svg>
-);
 export const IcBandera = (p: P) => (
   <svg {...base(p)}>
     <path d="M5 21V4M5 4h11l-2 4 2 4H5" />

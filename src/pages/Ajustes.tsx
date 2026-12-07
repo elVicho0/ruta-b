@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { actualizarPerfil, borrarCuenta, cerrarSesion, exportarRespaldo, importarRespaldo, sincronizarAhora, useEstado } from '../lib/store';
-import { fmtFecha, plural } from '../lib/util';
+import { actualizarPerfil, borrarCuenta, cerrarSesion, sincronizarAhora, useEstado } from '../lib/store';
+import { fmtFecha } from '../lib/util';
 import { EstadoNube, useTema } from '../components/Shell';
-import { IcDescarga, IcLuna, IcSalir, IcSol, IcSync } from '../components/Iconos';
+import { IcLuna, IcSalir, IcSol, IcSync } from '../components/Iconos';
 
 export default function Ajustes() {
   const { datos, usuario, ultimaSync, pendientes } = useEstado();
@@ -90,10 +90,6 @@ export default function Ajustes() {
               <button type="button" className="btn btn-fantasma" onClick={() => void sincronizarAhora()}>
                 <IcSync /> Sincronizar ahora
               </button>
-              <button type="button" className="btn btn-fantasma" onClick={exportarRespaldo}>
-                <IcDescarga /> Descargar respaldo
-              </button>
-              <Restaurar />
               <Link to="/clave" className="btn btn-fantasma">
                 Cambiar contraseña
               </Link>
@@ -149,8 +145,7 @@ function BorrarCuenta() {
     <section className="tarjeta grid" aria-labelledby="t-borrar">
       <h2 id="t-borrar" className="tarjeta-titulo">Borrar mi cuenta</h2>
       <p className="atenuado">
-        Se borran tu cuenta, tu perfil y todo tu avance, en la nube y en este dispositivo. No se puede deshacer. Si quieres conservar una copia,
-        descarga antes tu respaldo.
+        Se borran tu cuenta, tu perfil y todo tu avance, en la nube y en este dispositivo. No se puede deshacer.
       </p>
       {!abierto ? (
         <div className="fila-botones">
@@ -196,39 +191,5 @@ function BorrarCuenta() {
         </form>
       )}
     </section>
-  );
-}
-
-/** Recupera un respaldo descargado antes. Se suma a lo que ya hay: no borra nada. */
-function Restaurar() {
-  const archivo = useRef<HTMLInputElement>(null);
-  const [mensaje, setMensaje] = useState<string | null>(null);
-  const elegir = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
-    e.target.value = '';
-    if (!f) return;
-    try {
-      const r = importarRespaldo(await f.text());
-      setMensaje(
-        r.respuestas || r.simulacros
-          ? `Respaldo sumado: ${plural(r.respuestas, 'respuesta nueva', 'respuestas nuevas')} y ${plural(r.simulacros, 'simulacro nuevo', 'simulacros nuevos')}.`
-          : 'Respaldo leído: ya tenías todas esas respuestas y simulacros.'
-      );
-    } catch (err) {
-      setMensaje(err instanceof Error ? err.message : 'No se pudo leer el archivo.');
-    }
-  };
-  return (
-    <>
-      <button type="button" className="btn btn-fantasma" onClick={() => archivo.current?.click()}>
-        Restaurar respaldo
-      </button>
-      <input ref={archivo} type="file" accept="application/json,.json" hidden onChange={(e) => void elegir(e)} />
-      {mensaje && (
-        <p className="atenuado" role="status" style={{ flexBasis: '100%', fontSize: '0.85rem' }}>
-          {mensaje}
-        </p>
-      )}
-    </>
   );
 }
