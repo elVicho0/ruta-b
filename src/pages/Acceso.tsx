@@ -7,7 +7,7 @@ import { Logo, Nombre } from '../components/Logo';
 import { RetoSenales, yaJugo } from '../components/RetoSenales';
 import { IcFlecha, IcAlerta } from '../components/Iconos';
 
-type Modo = 'entrar' | 'registro' | 'recuperar';
+type Modo = 'entrar' | 'registro' | 'recuperar' | 'codigo';
 type Via = 'google' | 'correo';
 
 /** Solo recuerda con qué botón se entró la última vez en este dispositivo, nunca el correo. */
@@ -28,10 +28,14 @@ const recordarVia = (v: Via) => {
   }
 };
 
+/** Segundos antes de poder pedir otro código: es el mínimo que exige Supabase entre correos. */
+const ESPERA_CODIGO = 60;
+
 const TITULOS: Record<Modo, [string, string]> = {
   entrar: ['Hola de nuevo', 'Sigue justo donde quedaste.'],
   registro: ['Empieza tu ruta', 'Tu avance se guarda y te sigue del celular al PC.'],
-  recuperar: ['Recupera tu contraseña', 'Escribe tu correo y te enviaremos un enlace para elegir una nueva.']
+  recuperar: ['Recupera tu contraseña', 'Escribe tu correo y te enviaremos un código para elegir una nueva.'],
+  codigo: ['Escribe el código', 'Cópialo del correo que te llegue.']
 };
 
 export default function Acceso() {
@@ -44,6 +48,8 @@ export default function Acceso() {
   const campoCorreo = useRef<HTMLInputElement>(null);
   const [email, setEmail] = useState('');
   const [clave, setClave] = useState('');
+  const [codigo, setCodigo] = useState('');
+  const [espera, setEspera] = useState(0);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -70,8 +76,15 @@ export default function Acceso() {
       .catch(() => setGoogleActivo(null));
   }, []);
 
+  useEffect(() => {
+    if (!espera) return;
+    const t = setTimeout(() => setEspera(espera - 1), 1000);
+    return () => clearTimeout(t);
+  }, [espera]);
+
   const cambiarModo = (m: Modo) => {
     setModo(m);
+    setCodigo('');
     setError(null);
     setAviso(null);
   };
@@ -115,6 +128,29 @@ export default function Acceso() {
     }
   };
 
+  const pedirCodigo = async () => {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin + window.location.pathname
+    });
+    if (error) throw error;
+    cambiarModo('codigo');
+    setEspera(ESPERA_CODIGO);
+    // El mismo mensaje exista o no la cuenta, para no revelar quién está registrado.
+    setAviso(`Si hay una cuenta con ${email}, te llegará un código. Revisa también el correo no deseado.`);
+  };
+
+  const reenviar = async () => {
+    setError(null);
+    setCargando(true);
+    try {
+      await pedirCodigo();
+    } catch (err) {
+      setError(traducirAuth(err instanceof Error ? err.message : String(err)));
+    } finally {
+      setCargando(false);
+    }
+  };
+
   const enviar = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -127,12 +163,12 @@ export default function Acceso() {
         recordarVia('correo');
         nav('/', { replace: true });
       } else if (modo === 'recuperar') {
-        const { error } = await supabase.auth.resetPasswordForEmail(email, {
-          redirectTo: window.location.origin + window.location.pathname
-        });
+        await pedirCodigo();
+      } else if (modo === 'codigo') {
+        // Con el código correcto, Supabase avisa que es una recuperación y la app muestra «Elige tu contraseña nueva».
+        const { error } = await supabase.auth.verifyOtp({ email, token: codigo, type: 'recovery' });
         if (error) throw error;
-        // El mismo mensaje exista o no la cuenta, para no revelar quién está registrado.
-        setAviso('Si hay una cuenta con ese correo, te llegará un enlace. Ábrelo en este mismo navegador. Revisa también el correo no deseado.');
+        recordarVia('correo');
       } else {
         const { data, error } = await supabase.auth.signUp({
           email,
@@ -153,6 +189,7 @@ export default function Acceso() {
   };
 
   const [titulo, bajada] = TITULOS[modo];
+  const recuperacion = modo === 'recuperar' || modo === 'codigo';
 
   return (
     <div className={`acceso acceso-doble${via ? ' conocido' : ''}`}>
@@ -211,7 +248,7 @@ export default function Acceso() {
 
           {supabaseConfigurado ? (
             <>
-              {modo !== 'recuperar' && (
+              {!recuperacion && (
                 <button type="button" className="btn btn-google btn-bloque" onClick={entrarConGoogle} disabled={cargando}>
                   <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
                   <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
@@ -231,26 +268,46 @@ export default function Acceso() {
                 </button>
               ) : (
                 <>
-                  {modo !== 'recuperar' && (
+                  {!recuperacion && (
                     <div className="separador-o" role="separator">
                       <span>o con tu correo</span>
                     </div>
                   )}
                   <form className="grid" onSubmit={enviar} style={{ gap: 14 }}>
-                    <div className="campo">
-                      <label htmlFor="email">Correo</label>
-                      <input
-                        ref={campoCorreo}
-                        id="email"
-                        type="email"
-                        required
-                        autoComplete="email"
-                        placeholder="nombre@correo.cl"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                      />
-                    </div>
-                    {modo !== 'recuperar' && (
+                    {modo === 'codigo' ? (
+                      <div className="campo">
+                        <label htmlFor="codigo">Código</label>
+                        <input
+                          key="codigo"
+                          id="codigo"
+                          className="acceso-codigo"
+                          type="text"
+                          inputMode="numeric"
+                          autoComplete="one-time-code"
+                          autoFocus
+                          required
+                          pattern="[0-9]{6,10}"
+                          title="Solo los números del código"
+                          value={codigo}
+                          onChange={(e) => setCodigo(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                        />
+                      </div>
+                    ) : (
+                      <div className="campo">
+                        <label htmlFor="email">Correo</label>
+                        <input
+                          ref={campoCorreo}
+                          id="email"
+                          type="email"
+                          required
+                          autoComplete="email"
+                          placeholder="nombre@correo.cl"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                        />
+                      </div>
+                    )}
+                    {!recuperacion && (
                       <div className="campo">
                         <label htmlFor="clave">Contraseña</label>
                         <input
@@ -274,7 +331,7 @@ export default function Acceso() {
                         )}
                       </div>
                     )}
-                    {modo !== 'recuperar' && (
+                    {!recuperacion && (
                       <div className="acceso-clave-pie">
                         <label className="casilla">
                           <input type="checkbox" checked={ver} onChange={(e) => setVer(e.target.checked)} /> Mostrar
@@ -287,8 +344,18 @@ export default function Acceso() {
                       </div>
                     )}
                     <button type="submit" className="btn btn-primario btn-bloque" disabled={cargando}>
-                      {cargando ? 'Un momento…' : modo === 'entrar' ? 'Entrar' : modo === 'registro' ? 'Crear cuenta' : 'Enviar enlace'} {!cargando && <IcFlecha />}
+                      {cargando ? 'Un momento…' : modo === 'entrar' ? 'Entrar' : modo === 'registro' ? 'Crear cuenta' : modo === 'recuperar' ? 'Enviar código' : 'Continuar'} {!cargando && <IcFlecha />}
                     </button>
+                    {modo === 'codigo' && (
+                      <div className="acceso-clave-pie">
+                        <button type="button" className="enlace enlace-boton" onClick={() => cambiarModo('recuperar')}>
+                          Usar otro correo
+                        </button>
+                        <button type="button" className="enlace enlace-boton" onClick={() => void reenviar()} disabled={cargando || espera > 0}>
+                          {espera > 0 ? `Reenviar en ${espera} s` : 'Reenviar código'}
+                        </button>
+                      </div>
+                    )}
                   </form>
                 </>
               )}

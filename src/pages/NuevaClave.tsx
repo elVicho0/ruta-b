@@ -1,4 +1,4 @@
-/** Elegir una contraseña nueva: desde el enlace del correo o desde Ajustes. */
+/** Elegir una contraseña nueva: desde el código del correo o desde Ajustes. */
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';

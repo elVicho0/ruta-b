@@ -2662,6 +2662,18 @@ button.cal-celda:focus-visible {
 .campo .ayuda-ok {
   color: var(--ok-tinta);
 }
+.campo .acceso-codigo {
+  font-size: 1.6rem;
+  font-weight: 800;
+  letter-spacing: 0.3em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.acceso-clave-pie .enlace-boton:disabled {
+  color: var(--tinta-3);
+  cursor: default;
+  text-decoration: none;
+}
 .acceso-cambio {
   text-align: center;
   color: var(--tinta-2);

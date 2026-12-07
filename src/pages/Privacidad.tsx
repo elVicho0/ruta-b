@@ -69,7 +69,7 @@ export default function Privacidad() {
             <strong>El servicio de alojamiento web</strong> entrega las páginas de la app.
           </li>
           <li>
-            <strong>Google</strong> participa solo si eliges entrar con tu cuenta de Google.
+            <strong>Google</strong> participa si eliges entrar con tu cuenta de Google y al enviarte los correos de confirmación o recuperación, que salen desde Gmail.
           </li>
         </ul>
         <p>La conexión va cifrada, y las reglas de la base de datos impiden que una cuenta vea los datos de otra.</p>

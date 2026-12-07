@@ -17,7 +17,8 @@ const MENSAJES: Record<string, string> = {
   'User already registered': 'Ya existe una cuenta con ese correo. Inicia sesión.',
   'Password should be at least 6 characters.': 'La contraseña debe tener al menos 6 caracteres.',
   'New password should be different from the old password.': 'La contraseña nueva debe ser distinta de la anterior.',
-  'Auth session missing!': 'La sesión venció. Pide un enlace nuevo.',
+  'Token has expired or is invalid': 'El código no es correcto o ya venció. Revísalo o pide uno nuevo.',
+  'Auth session missing!': 'La sesión venció. Pide un código nuevo.',
   'Failed to fetch': 'No hay conexión. Inténtalo otra vez cuando tengas internet.',
   'Unsupported provider: provider is not enabled': 'El acceso con Google aún no está activado en el servidor.'
 };

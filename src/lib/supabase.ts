@@ -5,7 +5,7 @@ const key = import.meta.env.VITE_SUPABASE_KEY as string | undefined;
 
 export const supabaseConfigurado = Boolean(url && key);
 
-/** Entrar con correo y contraseña. Apagado hasta conectar un servicio de envío: sin él no llega la confirmación. */
+/** Entrar con correo y contraseña. Necesita el servicio de envío (SMTP) de Supabase: sin él no llegan la confirmación ni el código. */
 export const accesoConCorreo = import.meta.env.VITE_ACCESO_CORREO === 'si';
 
 /** La misma clave que usa Supabase por defecto: cambiarla cerraría las sesiones abiertas. */
